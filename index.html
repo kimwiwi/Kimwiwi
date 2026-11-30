@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="근무기록" />
+  <title>2교대 근무 · 야근 기록</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #191f28;
+      --sub: #6b7684;
+      --line: #e5e8eb;
+      --primary: #3182f6;
+      --primary-soft: #e8f3ff;
+      --afternoon: #0284c7;
+      --afternoon-soft: #e0f2fe;
+      --overtime: #f04452;
+      --overtime-soft: #ffebee;
+      --special: #7c3aed;
+      --special-soft: #f3e8ff;
+      --green: #00b87c;
+      --green-soft: #e6f9f3;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 14px calc(28px + env(safe-area-inset-bottom)) 14px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      line-height: 1.4;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 4px 10px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+
+    /* Month & Summary */
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .month-nav button {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .month-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border-radius: 13px;
+      padding: 10px 4px;
+      text-align: center;
+    }
+
+    .stat-box.ot { background: var(--overtime-soft); }
+    .stat-box.sp { background: var(--special-soft); }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--sub);
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .stat-box.ot .stat-value { color: var(--overtime); }
+    .stat-box.sp .stat-value { color: var(--special); }
+
+    /* Quick Clock-in/out */
+    .quick-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .today-badge {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .live-clock {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--sub);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shift-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .shift-chip {
+      border: 1.5px solid var(--line);
+      background: #fafbfc;
+      border-radius: 12px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sub);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .shift-chip small {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    .shift-chip.active-morning {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .shift-chip.active-afternoon {
+      border-color: var(--afternoon);
+      background: var(--afternoon-soft);
+      color: var(--afternoon);
+    }
+
+    .shift-chip.active-weekend {
+      border-color: var(--special);
+      background: var(--special-soft);
+      color: var(--special);
+    }
+
+    .today-status {
+      font-size: 13.5px;
+      color: var(--sub);
+      margin-bottom: 11px;
+    }
+
+    .today-status strong { color: var(--text); }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-big {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 10px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .btn-big:active { transform: scale(0.98); }
+    .btn-in { background: var(--primary); color: #fff; }
+    .btn-out { background: var(--overtime); color: #fff; }
+
+    .btn-manual {
+      width: 100%;
+      margin-top: 8px;
+      border: 1px dashed var(--line);
+      background: #fafbfc;
+      color: var(--sub);
+      border-radius: 12px;
+      padding: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Calendar */
+    .cal-head {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 6px;
+    }
+
+    .cal-head span:first-child { color: #f04452; }
+    .cal-head span:last-child { color: #3182f6; }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-cell {
+      min-height: 62px;
+      border-radius: 10px;
+      padding: 4px 2px;
+      text-align: center;
+      background: #fafbfc;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      border: 1.5px solid transparent;
+    }
+
+    .cal-cell.empty {
+      background: transparent;
+      cursor: default;
+    }
+
+    .cal-cell.today {
+      border-color: var(--primary);
+      background: #f5f9ff;
+    }
+
+    .cal-day {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .cal-cell.sun .cal-day { color: #f04452; }
+    .cal-cell.sat .cal-day { color: #3182f6; }
+
+    .cal-shift {
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+      margin-bottom: 1px;
+    }
+
+    .cs-morning { background: var(--primary-soft); color: var(--primary); }
+    .cs-afternoon { background: var(--afternoon-soft); color: var(--afternoon); }
+    .cs-weekend { background: var(--special-soft); color: var(--special); }
+    .cs-off { background: #eceff3; color: var(--sub); }
+
+    .cal-time {
+      font-size: 8.5px;
+      color: var(--sub);
+      line-height: 1.15;
+      letter-spacing: -0.3px;
+    }
+
+    .cal-ot {
+      margin-top: 2px;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--overtime);
+      background: var(--overtime-soft);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    /* List */
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .log-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .log-date {
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .type-pill {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    .type-morning { background: var(--primary-soft); color: var(--primary); }
+    .type-afternoon { background: var(--afternoon-soft); color: var(--afternoon); }
+    .type-weekend { background: var(--special-soft); color: var(--special); }
+    .type-off { background: #f2f4f6; color: var(--sub); }
+
+    .log-times { font-size: 12.5px; color: var(--sub); }
+    .log-memo { font-size: 12px; color: #8b95a1; }
+
+    .log-right { text-align: right; }
+    .log-total { font-size: 14px; font-weight: 700; }
+    .log-ot { font-size: 12px; font-weight: 800; color: var(--overtime); margin-top: 2px; }
+    .log-sp { font-size: 12px; font-weight: 800; color: var(--special); margin-top: 2px; }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--sub);
+      font-size: 13px;
+      padding: 20px 0;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: #fff;
+      border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(22px + env(safe-area-inset-bottom));
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h2 { margin: 0; font-size: 18px; font-weight: 800; }
+
+    .close-btn {
+      border: none;
+      background: #f2f4f6;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      border: 1.5px solid var(--line);
+      background: #fafbfc;
+      border-radius: 12px;
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .preset-btn small {
+      display: block;
+      font-size: 10px;
+      color: var(--sub);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+
+    .preset-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sub);
+      margin-bottom: 5px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .preview-box {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .preview-box .ot-txt { color: var(--overtime); }
+    .preview-box .sp-txt { color: var(--special); }
+
+    .modal-btns { display: flex; gap: 8px; }
+
+    .btn-save {
+      flex: 2;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      padding: 13px;
+      border-radius: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-del {
+      flex: 1;
+      border: none;
+      background: var(--overtime-soft);
+      color: var(--overtime);
+      padding: 13px;
+      border-radius: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>⏱️ 2교대 근무 · 야근 기록</h1>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="exportCSV()">📥 CSV</button>
+      </div>
+    </header>
+
+    <!-- 월간 요약 -->
+    <section class="card">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">‹</button>
+        <div class="month-title" id="monthTitle">2026년 12월</div>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">근무일</div>
+          <div class="stat-value" id="statDays">0일</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">총 근무</div>
+          <div class="stat-value" id="statWork">0h</div>
+        </div>
+        <div class="stat-box ot">
+          <div class="stat-label">야근</div>
+          <div class="stat-value" id="statOt">0h</div>
+        </div>
+        <div class="stat-box sp">
+          <div class="stat-label">주말특근</div>
+          <div class="stat-value" id="statSp">0h</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 오늘 원터치 출퇴근 -->
+    <section class="card">
+      <div class="quick-top">
+        <span class="today-badge" id="todayBadge">오늘</span>
+        <span class="live-clock" id="liveClock">00:00:00</span>
+      </div>
+      <div class="shift-chips">
+        <button class="shift-chip" id="chip-morning" onclick="selectTodayShift('morning')">
+          ☀️ 오전조
+          <small>09:00~18:00</small>
+        </button>
+        <button class="shift-chip" id="chip-afternoon" onclick="selectTodayShift('afternoon')">
+          🌆 오후조
+          <small>13:00~21:00</small>
+        </button>
+        <button class="shift-chip" id="chip-weekend" onclick="selectTodayShift('weekend')">
+          🔥 주말특근
+          <small>14:30~마칠때</small>
+        </button>
+      </div>
+      <div class="today-status" id="todayStatus">오늘 근무조를 고르고 출근·퇴근을 눌러 봐!</div>
+      <div class="btn-row">
+        <button class="btn-big btn-in" onclick="quickClockIn()">🟢 지금 출근</button>
+        <button class="btn-big btn-out" onclick="quickClockOut()">🔴 지금 퇴근</button>
+      </div>
+      <button class="btn-manual" onclick="openEditor(todayStr())">+ 날짜 눌러서 출퇴근 시간 직접 입력 / 수정</button>
+    </section>
+
+    <!-- 달력 -->
+    <section class="card">
+      <div class="cal-head">
+        <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </section>
+
+    <!-- 상세 목록 -->
+    <section class="card">
+      <div class="section-title">
+        <span>📋 이번 달 상세 기록</span>
+        <span style="font-size:12px; color:var(--sub); font-weight:600;">눌러서 수정</span>
+      </div>
+      <div id="logList"></div>
+    </section>
+  </div>
+
+  <!-- 입력/수정 모달 -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>근무 기록</h2>
+        <button class="close-btn" onclick="closeModal('editModal')">✕</button>
+      </div>
+
+      <div class="preset-grid">
+        <button class="preset-btn" id="p-morning" onclick="applyPreset('morning')">
+          ☀️ 오전조
+          <small>09~18</small>
+        </button>
+        <button class="preset-btn" id="p-afternoon" onclick="applyPreset('afternoon')">
+          🌆 오후조
+          <small>13~21</small>
+        </button>
+        <button class="preset-btn" id="p-weekend" onclick="applyPreset('weekend')">
+          🔥 특근
+          <small>14:30~</small>
+        </button>
+        <button class="preset-btn" id="p-off" onclick="applyPreset('off')">
+          🛌 휴무
+          <small>연차/쉼</small>
+        </button>
+      </div>
+
+      <div class="field">
+        <label>날짜</label>
+        <input type="date" id="fDate" onchange="updatePreview()" />
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>출근 시간</label>
+          <input type="time" id="fIn" oninput="updatePreview()" />
+        </div>
+        <div class="field">
+          <label>퇴근 시간</label>
+          <input type="time" id="fOut" oninput="updatePreview()" />
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label>휴게시간 (분)</label>
+          <input type="number" id="fBreak" min="0" step="10" oninput="updatePreview()" />
+        </div>
+        <div class="field">
+          <label>메모 (선택)</label>
+          <input type="text" id="fMemo" placeholder="예: 야근, 특근 등" />
+        </div>
+      </div>
+      <div class="preview-box">
+        <span id="previewWork">실근무 0시간</span>
+        <span class="ot-txt" id="previewOt">야근 0시간</span>
+      </div>
+      <div class="modal-btns">
+        <button class="btn-del" id="btnDelete" onclick="deleteRecord()">삭제</button>
+        <button class="btn-save" onclick="saveRecord()">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'worklog_2shift_v1';
+    const SHIFTS = {
+      morning:   { label: '오전', full: '오전조',   defaultIn: '09:00', defaultOut: '18:00', stdOut: '18:00', defaultBreak: 60 },
+      afternoon: { label: '오후', full: '오후조',   defaultIn: '13:00', defaultOut: '21:00', stdOut: '21:00', defaultBreak: 0  },
+      weekend:   { label: '특근', full: '주말특근', defaultIn: '14:30', defaultOut: '21:00', stdOut: null,    defaultBreak: 0  },
+      off:       { label: '휴무', full: '휴무',     defaultIn: '',      defaultOut: '',      stdOut: null,    defaultBreak: 0  }
+    };
+
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    const now = new Date();
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth();
+    let currentShiftSelection = defaultShiftForDate(todayStr());
+    let modalShift = 'morning';
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    function currentHHMM() {
+      const d = new Date();
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+    function isWeekend(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const day = new Date(y, m - 1, d).getDay();
+      return day === 0 || day === 6;
+    }
+    function defaultShiftForDate(dateStr) {
+      return isWeekend(dateStr) ? 'weekend' : 'morning';
+    }
+
+    function toMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return null;
+      const [h, m] = hhmm.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function calcRecord(rec) {
+      if (!rec || rec.shift === 'off' || !rec.inTime || !rec.outTime) {
+        return { workMins: 0, otMins: 0, spMins: 0, overnight: false };
+      }
+      const inM = toMinutes(rec.inTime);
+      let outM = toMinutes(rec.outTime);
+      let overnight = false;
+      if (outM < inM) {
+        outM += 24 * 60;
+        overnight = true;
+      }
+      const brk = Number(rec.breakMins ?? 0) || 0;
+      const workMins = Math.max(0, outM - inM - brk);
+
+      let otMins = 0;
+      let spMins = 0;
+
+      if (rec.shift === 'weekend') {
+        spMins = workMins;
+      } else {
+        const meta = SHIFTS[rec.shift] || SHIFTS.morning;
+        const stdOutM = toMinutes(meta.stdOut);
+        if (stdOutM !== null) {
+          // 정시 퇴근 시각 이후 근무분 + 조기출근분 반영
+          const stdInM = toMinutes(meta.defaultIn);
+          const lateOt = Math.max(0, outM - stdOutM);
+          const earlyOt = Math.max(0, stdInM - inM);
+          otMins = lateOt + earlyOt;
+        }
+      }
+      return { workMins, otMins, spMins, overnight };
+    }
+
+    function fmtDur(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (m === 0) return `${h}시간`;
+      return `${h}시간 ${m}분`;
+    }
+
+    function fmtShortH(mins) {
+      const h = Math.round((mins / 60) * 10) / 10;
+      return `${h}h`;
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function selectTodayShift(shift) {
+      currentShiftSelection = shift;
+      const td = todayStr();
+      const meta = SHIFTS[shift];
+      const prev = records[td];
+      if (!prev) {
+        records[td] = {
+          date: td,
+          shift,
+          inTime: meta.defaultIn,
+          outTime: '',
+          breakMins: meta.defaultBreak,
+          memo: ''
+        };
+      } else {
+        prev.shift = shift;
+        if (!prev.inTime) prev.inTime = meta.defaultIn;
+        prev.breakMins = meta.defaultBreak;
+      }
+      persist();
+      render();
+    }
+
+    function quickClockIn() {
+      const td = todayStr();
+      const t = currentHHMM();
+      const prev = records[td];
+      const shift = prev?.shift || currentShiftSelection;
+      const meta = SHIFTS[shift] || SHIFTS.morning;
+      records[td] = {
+        date: td,
+        shift,
+        inTime: t,
+        outTime: prev?.outTime || '',
+        breakMins: prev?.breakMins ?? meta.defaultBreak,
+        memo: prev?.memo || ''
+      };
+      persist();
+      render();
+    }
+
+    function quickClockOut() {
+      const td = todayStr();
+      const t = currentHHMM();
+      if (!records[td]) {
+        const shift = currentShiftSelection;
+        const meta = SHIFTS[shift] || SHIFTS.morning;
+        records[td] = {
+          date: td,
+          shift,
+          inTime: meta.defaultIn,
+          outTime: t,
+          breakMins: meta.defaultBreak,
+          memo: ''
+        };
+      } else {
+        records[td].outTime = t;
+        if (!records[td].inTime) {
+          const meta = SHIFTS[records[td].shift] || SHIFTS.morning;
+          records[td].inTime = meta.defaultIn;
+        }
+      }
+      persist();
+      render();
+    }
+
+    function changeMonth(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      render();
+    }
+
+    function render() {
+      const td = todayStr();
+      const [, tm, tday] = td.split('-').map(Number);
+      const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+      const dow = weekdays[new Date().getDay()];
+      document.getElementById('todayBadge').textContent = `오늘 ${tm}/${tday} (${dow})`;
+
+      const tRec = records[td];
+      const activeShift = tRec?.shift || currentShiftSelection;
+
+      ['morning', 'afternoon', 'weekend'].forEach(s => {
+        const el = document.getElementById(`chip-${s}`);
+        el.className = 'shift-chip' + (activeShift === s ? ` active-${s}` : '');
+      });
+
+      const statusEl = document.getElementById('todayStatus');
+      if (!tRec || (!tRec.inTime && !tRec.outTime)) {
+        statusEl.innerHTML = '위에서 근무조를 누르거나 <strong>지금 출근</strong>을 눌러 봐!';
+      } else if (tRec.inTime && !tRec.outTime) {
+        const sName = SHIFTS[tRec.shift]?.full || '근무';
+        statusEl.innerHTML = `<strong>[${sName}]</strong> ${tRec.inTime} 출근 · 근무 중`;
+      } else {
+        const sName = SHIFTS[tRec.shift]?.full || '근무';
+        const { workMins, otMins, spMins, overnight } = calcRecord(tRec);
+        let extra = '';
+        if (spMins > 0) extra = ` · <span style="color:var(--special);font-weight:700;">특근 ${fmtDur(spMins)}</span>`;
+        else if (otMins > 0) extra = ` · <span style="color:var(--overtime);font-weight:700;">야근 +${fmtDur(otMins)}</span>`;
+        statusEl.innerHTML = `<strong>[${sName}] ${tRec.inTime} ~ ${overnight ? '익일 ' : ''}${tRec.outTime}</strong> (${fmtDur(workMins)})${extra}`;
+      }
+
+      document.getElementById('monthTitle').textContent = `${viewYear}년 ${viewMonth + 1}월`;
+      const prefix = `${viewYear}-${pad(viewMonth + 1)}-`;
+      const monthRecs = Object.values(records)
+        .filter(r => r.date && r.date.startsWith(prefix))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      let totalDays = 0, totalWork = 0, totalOt = 0, totalSp = 0;
+      monthRecs.forEach(r => {
+        const { workMins, otMins, spMins } = calcRecord(r);
+        if (workMins > 0) totalDays++;
+        totalWork += workMins;
+        totalOt += otMins;
+        totalSp += spMins;
+      });
+
+      document.getElementById('statDays').textContent = `${totalDays}일`;
+      document.getElementById('statWork').textContent = fmtShortH(totalWork);
+      document.getElementById('statOt').textContent = fmtShortH(totalOt);
+      document.getElementById('statSp').textContent = fmtShortH(totalSp);
+
+      // Calendar
+      const calGrid = document.getElementById('calGrid');
+      calGrid.innerHTML = '';
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      const lastDate = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'cal-cell empty';
+        calGrid.appendChild(empty);
+      }
+
+      for (let d = 1; d <= lastDate; d++) {
+        const dateStr = `${prefix}${pad(d)}`;
+        const cell = document.createElement('div');
+        const dayOfWeek = new Date(viewYear, viewMonth, d).getDay();
+        cell.className = 'cal-cell' +
+          (dayOfWeek === 0 ? ' sun' : dayOfWeek === 6 ? ' sat' : '') +
+          (dateStr === td ? ' today' : '');
+        cell.onclick = () => openEditor(dateStr);
+
+        let inner = `<div class="cal-day">${d}</div>`;
+        const rec = records[dateStr];
+        if (rec) {
+          const sMeta = SHIFTS[rec.shift] || SHIFTS.morning;
+          inner += `<div class="cal-shift cs-${rec.shift}">${sMeta.label}</div>`;
+          if (rec.shift !== 'off') {
+            const { otMins, spMins } = calcRecord(rec);
+            if (rec.inTime || rec.outTime) {
+              inner += `<div class="cal-time">${rec.inTime || '--:--'}<br>${rec.outTime || '--:--'}</div>`;
+            }
+            if (otMins > 0) {
+              inner += `<div class="cal-ot">+${fmtShortH(otMins)}</div>`;
+            } else if (spMins > 0) {
+              inner += `<div class="cal-ot" style="background:var(--special-soft);color:var(--special);">${fmtShortH(spMins)}</div>`;
+            }
+          }
+        }
+        cell.innerHTML = inner;
+        calGrid.appendChild(cell);
+      }
+
+      // List
+      const listEl = document.getElementById('logList');
+      if (monthRecs.length === 0) {
+        listEl.innerHTML = `<div class="empty-msg">이번 달 기록이 아직 없어요.<br>위에서 근무조를 고르거나 달력 날짜를 눌러 입력해 봐!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = monthRecs.map(r => {
+        const [y, m, d] = r.date.split('-').map(Number);
+        const w = weekdays[new Date(y, m - 1, d).getDay()];
+        const { workMins, otMins, spMins, overnight } = calcRecord(r);
+        const sMeta = SHIFTS[r.shift] || SHIFTS.morning;
+        const timeStr = r.shift === 'off'
+          ? '연차 · 휴무'
+          : `${r.inTime || '--:--'} ~ ${overnight ? '익일 ' : ''}${r.outTime || '--:--'}${r.breakMins ? ` (휴게 ${r.breakMins}분)` : ''}`;
+
+        return `
+          <div class="log-item" onclick="openEditor('${r.date}')">
+            <div class="log-left">
+              <div class="log-date">${m}월 ${d}일 (${w}) <span class="type-pill type-${r.shift}">${sMeta.full}</span></div>
+              <div class="log-times">${timeStr}</div>
+              ${r.memo ? `<div class="log-memo">📝 ${escapeHtml(r.memo)}</div>` : ''}
+            </div>
+            <div class="log-right">
+              <div class="log-total">${r.shift === 'off' ? '-' : fmtDur(workMins)}</div>
+              ${otMins > 0 ? `<div class="log-ot">야근 +${fmtDur(otMins)}</div>` : ''}
+              ${spMins > 0 ? `<div class="log-sp">특근 ${fmtDur(spMins)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function openEditor(dateStr) {
+      const existing = records[dateStr];
+      const shift = existing ? existing.shift : defaultShiftForDate(dateStr);
+      const meta = SHIFTS[shift] || SHIFTS.morning;
+      modalShift = shift;
+
+      document.getElementById('fDate').value = dateStr;
+      document.getElementById('fIn').value = existing ? (existing.inTime || '') : meta.defaultIn;
+      document.getElementById('fOut').value = existing ? (existing.outTime || '') : meta.defaultOut;
+      document.getElementById('fBreak').value = existing ? (existing.breakMins ?? meta.defaultBreak) : meta.defaultBreak;
+      document.getElementById('fMemo').value = existing?.memo || '';
+      document.getElementById('btnDelete').style.display = existing ? 'block' : 'none';
+
+      highlightPreset();
+      updatePreview();
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function applyPreset(shift) {
+      modalShift = shift;
+      const meta = SHIFTS[shift];
+      document.getElementById('fIn').value = meta.defaultIn;
+      document.getElementById('fOut').value = meta.defaultOut;
+      document.getElementById('fBreak').value = meta.defaultBreak;
+      highlightPreset();
+      updatePreview();
+    }
+
+    function highlightPreset() {
+      ['morning', 'afternoon', 'weekend', 'off'].forEach(s => {
+        document.getElementById(`p-${s}`).className =
+          'preset-btn' + (modalShift === s ? ' selected' : '');
+      });
+    }
+
+    function updatePreview() {
+      const rec = {
+        shift: modalShift,
+        inTime: document.getElementById('fIn').value,
+        outTime: document.getElementById('fOut').value,
+        breakMins: document.getElementById('fBreak').value
+      };
+      const { workMins, otMins, spMins, overnight } = calcRecord(rec);
+      document.getElementById('previewWork').textContent =
+        modalShift === 'off' ? '휴무' : `실근무 ${fmtDur(workMins)}${overnight ? ' (익일 퇴근)' : ''}`;
+      const otEl = document.getElementById('previewOt');
+      if (modalShift === 'weekend') {
+        otEl.className = 'sp-txt';
+        otEl.textContent = `특근 ${fmtDur(spMins)}`;
+      } else {
+        otEl.className = 'ot-txt';
+        otEl.textContent = `야근 +${fmtDur(otMins)}`;
+      }
+    }
+
+    function saveRecord() {
+      const date = document.getElementById('fDate').value;
+      if (!date) return;
+      records[date] = {
+        date,
+        shift: modalShift,
+        inTime: document.getElementById('fIn').value,
+        outTime: document.getElementById('fOut').value,
+        breakMins: Number(document.getElementById('fBreak').value) || 0,
+        memo: document.getElementById('fMemo').value.trim()
+      };
+      persist();
+      closeModal('editModal');
+      render();
+    }
+
+    function deleteRecord() {
+      const date = document.getElementById('fDate').value;
+      if (date && records[date]) {
+        delete records[date];
+        persist();
+      }
+      closeModal('editModal');
+      render();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function exportCSV() {
+      const prefix = `${viewYear}-${pad(viewMonth + 1)}-`;
+      const rows = Object.values(records)
+        .filter(r => r.date && r.date.startsWith(prefix))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      if (rows.length === 0) {
+        alert('이번 달에 내보낼 기록이 없어요.');
+        return;
+      }
+
+      const header = ['날짜', '근무조', '출근', '퇴근', '휴게(분)', '실근무(분)', '야근(분)', '특근(분)', '메모'];
+      const lines = [header.join(',')];
+      rows.forEach(r => {
+        const { workMins, otMins, spMins } = calcRecord(r);
+        const sName = SHIFTS[r.shift]?.full || '오전조';
+        lines.push([
+          r.date,
+          sName,
+          r.inTime || '',
+          r.outTime || '',
+          r.breakMins ?? 0,
+          workMins,
+          otMins,
+          spMins,
+          `"${(r.memo || '').replace(/"/g, '""')}"`
+        ].join(','));
+      });
+
+      const bom = '\uFEFF';
+      const blob = new Blob([bom + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `근무기록_${viewYear}_${pad(viewMonth + 1)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    setInterval(() => {
+      const d = new Date();
+      document.getElementById('liveClock').textContent =
+        `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }, 1000);
+    document.getElementById('liveClock').textContent =
+      `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+    render();
+  </script>
+</body>
+</html>
