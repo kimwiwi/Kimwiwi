@@ -807,10 +807,16 @@
     }
 
     function selectTodayShift(shift) {
-      currentShiftSelection = shift;
       const td = todayStr();
-      const meta = SHIFTS[shift];
       const prev = records[td];
+      if (prev && prev.inTime && prev.shift !== shift) {
+        const nextName = SHIFTS[shift]?.full || shift;
+        if (!confirm(`이미 출근 기록이 있어요. ${nextName}로 변경할까요?`)) {
+          return;
+        }
+      }
+      currentShiftSelection = shift;
+      const meta = SHIFTS[shift];
       if (!prev) {
         records[td] = {
           date: td,
