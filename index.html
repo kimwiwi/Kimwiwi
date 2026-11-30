@@ -753,7 +753,7 @@
 
     function calcRecord(rec) {
       if (!rec || rec.shift === 'off' || !rec.inTime || !rec.outTime) {
-        return { workMins: 0, otMins: 0, spMins: 0, overnight: false };
+        return { workMins: 0, otMins: 0, spMins: 0, meals: 0, overnight: false };
       }
       const inM = toMinutes(rec.inTime);
       let outM = toMinutes(rec.outTime);
@@ -767,9 +767,11 @@
 
       let otMins = 0;
       let spMins = 0;
+      let meals = 0;
 
       if (rec.shift === 'weekend') {
         spMins = workMins;
+        if (workMins > 0) meals = 1;
       } else {
         const meta = SHIFTS[rec.shift] || SHIFTS.morning;
         const stdOutM = toMinutes(meta.stdOut);
@@ -780,8 +782,12 @@
           const earlyOt = Math.max(0, stdInM - inM);
           otMins = lateOt + earlyOt;
         }
+        // 평일: 12:00~13:00(720~780) 또는 18:00~19:00(1080~1140) 근무 시 1회
+        const hasLunch = inM <= 720 && outM >= 780;
+        const hasDinner = inM <= 1080 && outM >= 1140;
+        if (hasLunch || hasDinner) meals = 1;
       }
-      return { workMins, otMins, spMins, overnight };
+      return { workMins, otMins, spMins, meals, overnight };
     }
 
     function fmtDur(mins) {
@@ -926,14 +932,12 @@
 
       let totalDays = 0, totalWork = 0, totalOt = 0, totalSp = 0, totalMeals = 0;
       monthRecs.forEach(r => {
-        const { workMins, otMins, spMins } = calcRecord(r);
+        const { workMins, otMins, spMins, meals } = calcRecord(r);
         if (workMins > 0) totalDays++;
         totalWork += workMins;
         totalOt += otMins;
         totalSp += spMins;
-        if (r.shift !== 'off') {
-          totalMeals += Number(r.meals ?? 1) || 0;
-        }
+        totalMeals += meals;
       });
 
       document.getElementById('statDays').textContent = `${totalDays}일`;
@@ -1066,9 +1070,10 @@
         outTime: modalShift === 'off' ? '' : ceil10(rawOut),
         breakMins: document.getElementById('fBreak').value
       };
-      const { workMins, otMins, spMins, overnight } = calcRecord(rec);
+      const { workMins, otMins, spMins, meals, overnight } = calcRecord(rec);
+      document.getElementById('fMeals').value = meals;
       document.getElementById('previewWork').textContent =
-        modalShift === 'off' ? '휴무' : `실근무 ${fmtDur(workMins)}${overnight ? ' (익일 퇴근)' : ''}`;
+        modalShift === 'off' ? '휴무' : `실근무 ${fmtDur(workMins)}${overnight ? ' (익일 퇴근)' : ''} · 식대 ${meals}회`;
       const otEl = document.getElementById('previewOt');
       if (modalShift === 'weekend') {
         otEl.className = 'sp-txt';
@@ -1125,9 +1130,8 @@
       const header = ['날짜', '근무조', '출근', '퇴근', '휴게(분)', '실근무(분)', '야근(분)', '특근(분)', '식대(회)', '메모'];
       const lines = [header.join(',')];
       rows.forEach(r => {
-        const { workMins, otMins, spMins } = calcRecord(r);
+        const { workMins, otMins, spMins, meals } = calcRecord(r);
         const sName = SHIFTS[r.shift]?.full || '오전조';
-        const meals = r.shift === 'off' ? 0 : (Number(r.meals ?? 1) || 0);
         lines.push([
           r.date,
           sName,
