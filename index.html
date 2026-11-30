@@ -595,9 +595,9 @@
           <small>14:30~마칠때</small>
         </button>
       </div>
-      <div class="today-status" id="todayStatus">오늘 근무조를 고르고 출근·퇴근을 눌러 봐!</div>
+      <div class="today-status" id="todayStatus">오늘 근무조를 고르고 출근을 눌러 봐!</div>
       <div class="btn-row">
-        <button class="btn-big btn-in" onclick="quickClockIn()">🟢 지금 출근</button>
+        <button class="btn-big btn-in" onclick="quickClockIn()">🟢 출근</button>
         <button class="btn-big btn-out" onclick="quickClockOut()">🔴 지금 퇴근</button>
       </div>
       <button class="btn-manual" onclick="openEditor(todayStr())">+ 날짜 눌러서 출퇴근 시간 직접 입력 / 수정</button>
@@ -788,7 +788,7 @@
         };
       } else {
         prev.shift = shift;
-        if (!prev.inTime) prev.inTime = meta.defaultIn;
+        prev.inTime = meta.defaultIn;
         prev.breakMins = meta.defaultBreak;
       }
       persist();
@@ -797,14 +797,13 @@
 
     function quickClockIn() {
       const td = todayStr();
-      const t = currentHHMM();
       const prev = records[td];
       const shift = prev?.shift || currentShiftSelection;
       const meta = SHIFTS[shift] || SHIFTS.morning;
       records[td] = {
         date: td,
         shift,
-        inTime: t,
+        inTime: meta.defaultIn,
         outTime: prev?.outTime || '',
         breakMins: prev?.breakMins ?? meta.defaultBreak,
         memo: prev?.memo || ''
@@ -862,7 +861,7 @@
 
       const statusEl = document.getElementById('todayStatus');
       if (!tRec || (!tRec.inTime && !tRec.outTime)) {
-        statusEl.innerHTML = '위에서 근무조를 누르거나 <strong>지금 출근</strong>을 눌러 봐!';
+        statusEl.innerHTML = '위에서 근무조를 고르고 <strong>출근</strong>을 눌러 봐!';
       } else if (tRec.inTime && !tRec.outTime) {
         const sName = SHIFTS[tRec.shift]?.full || '근무';
         statusEl.innerHTML = `<strong>[${sName}]</strong> ${tRec.inTime} 출근 · 근무 중`;
