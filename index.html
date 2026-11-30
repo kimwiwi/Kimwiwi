@@ -473,7 +473,7 @@
       color: var(--primary);
     }
 
-    .field { margin-bottom: 12px; }
+    .field { margin-bottom: 12px; min-width: 0; }
     .field label {
       display: block;
       font-size: 12px;
@@ -483,18 +483,25 @@
     }
 
     .field input {
+      display: block;
       width: 100%;
-      padding: 11px 12px;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 44px;
+      -webkit-appearance: none;
+      appearance: none;
+      padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--line);
       font-size: 15px;
       font-family: inherit;
       background: #fff;
+      color: var(--text);
     }
 
     .row-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
     }
 
@@ -812,9 +819,18 @@
       render();
     }
 
+    function ceil10(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return hhmm;
+      const [h, m] = hhmm.split(':').map(Number);
+      const total = Math.ceil((h * 60 + m) / 10) * 10;
+      const nh = Math.floor(total / 60) % 24;
+      const nm = total % 60;
+      return `${pad(nh)}:${pad(nm)}`;
+    }
+
     function quickClockOut() {
       const td = todayStr();
-      const t = currentHHMM();
+      const t = ceil10(currentHHMM());
       if (!records[td]) {
         const shift = currentShiftSelection;
         const meta = SHIFTS[shift] || SHIFTS.morning;
@@ -1009,10 +1025,11 @@
     }
 
     function updatePreview() {
+      const rawOut = document.getElementById('fOut').value;
       const rec = {
         shift: modalShift,
         inTime: document.getElementById('fIn').value,
-        outTime: document.getElementById('fOut').value,
+        outTime: modalShift === 'off' ? '' : ceil10(rawOut),
         breakMins: document.getElementById('fBreak').value
       };
       const { workMins, otMins, spMins, overnight } = calcRecord(rec);
@@ -1031,11 +1048,12 @@
     function saveRecord() {
       const date = document.getElementById('fDate').value;
       if (!date) return;
+      const rawOut = document.getElementById('fOut').value;
       records[date] = {
         date,
         shift: modalShift,
         inTime: document.getElementById('fIn').value,
-        outTime: document.getElementById('fOut').value,
+        outTime: modalShift === 'off' ? '' : ceil10(rawOut),
         breakMins: Number(document.getElementById('fBreak').value) || 0,
         memo: document.getElementById('fMemo').value.trim()
       };
