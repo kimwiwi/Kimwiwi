@@ -111,19 +111,22 @@
 
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(6, 1fr);
       gap: 6px;
     }
 
     .stat-box {
+      grid-column: span 2;
       background: var(--bg);
       border-radius: 13px;
-      padding: 10px 4px;
+      padding: 10px 6px;
       text-align: center;
     }
 
+    .stat-box.span-3 { grid-column: span 3; }
     .stat-box.ot { background: var(--overtime-soft); }
     .stat-box.sp { background: var(--special-soft); }
+    .stat-box.meal { background: #fff7ed; cursor: pointer; }
 
     .stat-label {
       font-size: 11px;
@@ -138,8 +141,15 @@
       letter-spacing: -0.3px;
     }
 
+    .stat-sub {
+      font-size: 10px;
+      color: var(--sub);
+      margin-top: 2px;
+    }
+
     .stat-box.ot .stat-value { color: var(--overtime); }
     .stat-box.sp .stat-value { color: var(--special); }
+    .stat-box.meal .stat-value { color: #ea580c; }
 
     /* Quick Clock-in/out */
     .quick-top {
@@ -555,33 +565,6 @@
       </div>
     </header>
 
-    <!-- 월간 요약 -->
-    <section class="card">
-      <div class="month-nav">
-        <button onclick="changeMonth(-1)">‹</button>
-        <div class="month-title" id="monthTitle">2026년 12월</div>
-        <button onclick="changeMonth(1)">›</button>
-      </div>
-      <div class="stats-grid">
-        <div class="stat-box">
-          <div class="stat-label">근무일</div>
-          <div class="stat-value" id="statDays">0일</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">총 근무</div>
-          <div class="stat-value" id="statWork">0h</div>
-        </div>
-        <div class="stat-box ot">
-          <div class="stat-label">야근</div>
-          <div class="stat-value" id="statOt">0h</div>
-        </div>
-        <div class="stat-box sp">
-          <div class="stat-label">주말특근</div>
-          <div class="stat-value" id="statSp">0h</div>
-        </div>
-      </div>
-    </section>
-
     <!-- 오늘 원터치 출퇴근 -->
     <section class="card">
       <div class="quick-top">
@@ -612,10 +595,44 @@
 
     <!-- 달력 -->
     <section class="card">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)">‹</button>
+        <div class="month-title" id="monthTitle">2026년 12월</div>
+        <button onclick="changeMonth(1)">›</button>
+      </div>
       <div class="cal-head">
         <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
       </div>
       <div class="cal-grid" id="calGrid"></div>
+    </section>
+
+    <!-- 월간 요약 -->
+    <section class="card">
+      <div class="section-title">
+        <span>📊 이번 달 요약</span>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">근무일</div>
+          <div class="stat-value" id="statDays">0일</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">총 근무</div>
+          <div class="stat-value" id="statWork">0h</div>
+        </div>
+        <div class="stat-box ot">
+          <div class="stat-label">야근</div>
+          <div class="stat-value" id="statOt">0h</div>
+        </div>
+        <div class="stat-box span-3 sp">
+          <div class="stat-label">주말특근</div>
+          <div class="stat-value" id="statSp">0h</div>
+        </div>
+        <div class="stat-box span-3 meal">
+          <div class="stat-label">🍱 식대</div>
+          <div class="stat-value" id="statMeal">0회</div>
+        </div>
+      </div>
     </section>
 
     <!-- 상세 목록 -->
@@ -675,9 +692,13 @@
           <input type="number" id="fBreak" min="0" step="10" oninput="updatePreview()" />
         </div>
         <div class="field">
-          <label>메모 (선택)</label>
-          <input type="text" id="fMemo" placeholder="예: 야근, 특근 등" />
+          <label>🍱 식대 횟수 (회)</label>
+          <input type="number" id="fMeals" min="0" max="3" step="1" oninput="updatePreview()" />
         </div>
+      </div>
+      <div class="field">
+        <label>메모 (선택)</label>
+        <input type="text" id="fMemo" placeholder="예: 야근, 특근 등" />
       </div>
       <div class="preview-box">
         <span id="previewWork">실근무 0시간</span>
@@ -791,12 +812,14 @@
           inTime: meta.defaultIn,
           outTime: '',
           breakMins: meta.defaultBreak,
+          meals: shift === 'off' ? 0 : 1,
           memo: ''
         };
       } else {
         prev.shift = shift;
         prev.inTime = meta.defaultIn;
         prev.breakMins = meta.defaultBreak;
+        if (prev.meals === undefined) prev.meals = shift === 'off' ? 0 : 1;
       }
       persist();
       render();
@@ -813,6 +836,7 @@
         inTime: meta.defaultIn,
         outTime: prev?.outTime || '',
         breakMins: prev?.breakMins ?? meta.defaultBreak,
+        meals: prev?.meals ?? (shift === 'off' ? 0 : 1),
         memo: prev?.memo || ''
       };
       persist();
@@ -840,6 +864,7 @@
           inTime: meta.defaultIn,
           outTime: t,
           breakMins: meta.defaultBreak,
+          meals: shift === 'off' ? 0 : 1,
           memo: ''
         };
       } else {
@@ -847,6 +872,9 @@
         if (!records[td].inTime) {
           const meta = SHIFTS[records[td].shift] || SHIFTS.morning;
           records[td].inTime = meta.defaultIn;
+        }
+        if (records[td].meals === undefined) {
+          records[td].meals = records[td].shift === 'off' ? 0 : 1;
         }
       }
       persist();
@@ -896,19 +924,23 @@
         .filter(r => r.date && r.date.startsWith(prefix))
         .sort((a, b) => b.date.localeCompare(a.date));
 
-      let totalDays = 0, totalWork = 0, totalOt = 0, totalSp = 0;
+      let totalDays = 0, totalWork = 0, totalOt = 0, totalSp = 0, totalMeals = 0;
       monthRecs.forEach(r => {
         const { workMins, otMins, spMins } = calcRecord(r);
         if (workMins > 0) totalDays++;
         totalWork += workMins;
         totalOt += otMins;
         totalSp += spMins;
+        if (r.shift !== 'off') {
+          totalMeals += Number(r.meals ?? 1) || 0;
+        }
       });
 
       document.getElementById('statDays').textContent = `${totalDays}일`;
       document.getElementById('statWork').textContent = fmtShortH(totalWork);
       document.getElementById('statOt').textContent = fmtShortH(totalOt);
       document.getElementById('statSp').textContent = fmtShortH(totalSp);
+      document.getElementById('statMeal').textContent = `${totalMeals}회`;
 
       // Calendar
       const calGrid = document.getElementById('calGrid');
@@ -999,6 +1031,7 @@
       document.getElementById('fIn').value = existing ? (existing.inTime || '') : meta.defaultIn;
       document.getElementById('fOut').value = existing ? (existing.outTime || '') : meta.defaultOut;
       document.getElementById('fBreak').value = existing ? (existing.breakMins ?? meta.defaultBreak) : meta.defaultBreak;
+      document.getElementById('fMeals').value = existing ? (existing.meals ?? (shift === 'off' ? 0 : 1)) : (shift === 'off' ? 0 : 1);
       document.getElementById('fMemo').value = existing?.memo || '';
       document.getElementById('btnDelete').style.display = existing ? 'block' : 'none';
 
@@ -1013,6 +1046,7 @@
       document.getElementById('fIn').value = meta.defaultIn;
       document.getElementById('fOut').value = meta.defaultOut;
       document.getElementById('fBreak').value = meta.defaultBreak;
+      document.getElementById('fMeals').value = shift === 'off' ? 0 : 1;
       highlightPreset();
       updatePreview();
     }
@@ -1055,6 +1089,7 @@
         inTime: document.getElementById('fIn').value,
         outTime: modalShift === 'off' ? '' : ceil10(rawOut),
         breakMins: Number(document.getElementById('fBreak').value) || 0,
+        meals: modalShift === 'off' ? 0 : (Number(document.getElementById('fMeals').value) || 0),
         memo: document.getElementById('fMemo').value.trim()
       };
       persist();
@@ -1087,11 +1122,12 @@
         return;
       }
 
-      const header = ['날짜', '근무조', '출근', '퇴근', '휴게(분)', '실근무(분)', '야근(분)', '특근(분)', '메모'];
+      const header = ['날짜', '근무조', '출근', '퇴근', '휴게(분)', '실근무(분)', '야근(분)', '특근(분)', '식대(회)', '메모'];
       const lines = [header.join(',')];
       rows.forEach(r => {
         const { workMins, otMins, spMins } = calcRecord(r);
         const sName = SHIFTS[r.shift]?.full || '오전조';
+        const meals = r.shift === 'off' ? 0 : (Number(r.meals ?? 1) || 0);
         lines.push([
           r.date,
           sName,
@@ -1101,6 +1137,7 @@
           workMins,
           otMins,
           spMins,
+          meals,
           `"${(r.memo || '').replace(/"/g, '""')}"`
         ].join(','));
       });
